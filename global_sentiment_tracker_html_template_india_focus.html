@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Global Sentiment Tracker — Upgraded (India focus)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body{ font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background:#f8fafc }
+    .card{ background:#fff; border:1px solid #e6eef6; border-radius:14px; padding:16px; box-shadow:0 1px 6px rgba(15,23,42,0.04) }
+    .lbl{ color:#475569; font-size:13px }
+    input[type=number], input[type=date], select, input[type=text]{ border:1px solid #e2e8f0; padding:8px 10px; border-radius:10px; width:100% }
+    button{ border-radius:10px }
+  </style>
+</head>
+<body>
+  <header class="bg-white sticky top-0 border-b border-gray-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <h1 class="text-xl font-bold">Global Sentiment Tracker — Upgraded</h1>
+      <div class="flex gap-2">
+        <button id="resetBtn" class="px-3 py-1.5 bg-gray-100">Reset Draft</button>
+        <button id="saveRowBtn" class="px-3 py-1.5 bg-blue-600 text-white">Save Snapshot</button>
+        <button id="exportBtn" class="px-3 py-1.5 bg-emerald-600 text-white">Export CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-4 grid gap-4 md:grid-cols-3">
+    <section class="md:col-span-3 card">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm text-gray-600">Date</div>
+          <input id="theDate" type="date">
+        </div>
+        <div>
+          <div class="text-sm text-gray-600">Index Focus</div>
+          <select id="indexFocus" style="padding:8px;border-radius:10px;border:1px solid #e2e8f0">
+            <option value="nifty">Nifty</option>
+            <option value="banknifty">BankNifty</option>
+          </select>
+        </div>
+        <div>
+          <div class="text-sm text-gray-600">Final Score</div>
+          <div id="finalScore" style="font-weight:700; font-size:20px">0.00</div>
+        </div>
+        <div>
+          <div class="text-sm text-gray-600">Sentiment</div>
+          <div id="finalLabel" class="px-3 py-1 rounded-full bg-gray-100">Neutral</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Global markets -->
+    <section class="card">
+      <h2 class="font-semibold mb-2">Global Markets (US/Asia)</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="lbl">Dow %</label>
+        <input id="dowPct" type="number" step="0.01" placeholder="e.g., 0.85">
+        <label class="lbl">Nasdaq %</label>
+        <input id="nasPct" type="number" step="0.01">
+        <label class="lbl">S&P 500 %</label>
+        <input id="spxPct" type="number" step="0.01">
+        <label class="lbl">SGX Nifty (pts)</label>
+        <input id="sgxPts" type="number" step="1">
+        <label class="lbl">Nikkei %</label>
+        <input id="nikPct" type="number" step="0.01">
+        <label class="lbl">Hang Seng %</label>
+        <input id="hsPct" type="number" step="0.01">
+      </div>
+    </section>
+
+    <!-- Macro and Volatility -->
+    <section class="card">
+      <h2 class="font-semibold mb-2">Macro / Volatility</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="lbl">Crude Δ% (Brent)</label>
+        <input id="crudePct" type="number" step="0.01">
+        <label class="lbl">Dollar Index Δ%</label>
+        <input id="dxyPct" type="number" step="0.01">
+        <label class="lbl">US 10Y Δ (bps)</label>
+        <input id="us10yBps" type="number" step="1">
+        <label class="lbl">India VIX</label>
+        <input id="vixVal" type="number" step="0.1" placeholder="e.g., 14.2">
+      </div>
+      <p class="text-xs text-gray-500 mt-2">India VIX low = stable, high = risky (volatility)</p>
+    </section>
+
+    <!-- Options / OI / PCR -->
+    <section class="card">
+      <h2 class="font-semibold mb-2">Options / OI / PCR</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="lbl">PCR (Overall)</label>
+        <input id="pcrVal" type="number" step="0.01" placeholder="e.g., 1.05">
+        <label class="lbl">Calls OI Δ% (24h)</label>
+        <input id="oiCallPct" type="number" step="0.1">
+        <label class="lbl">Puts OI Δ% (24h)</label>
+        <input id="oiPutPct" type="number" step="0.1">
+        <label class="lbl">OI Net (Calls-Puts) %</label>
+        <input id="oiNetPct" type="number" step="0.1" placeholder="optional">
+      </div>
+      <p class="text-xs text-gray-500 mt-2">PCR >1.2 typically bullish (put-heavy).</p>
+    </section>
+
+    <!-- Flows & News -->
+    <section class="card">
+      <h2 class="font-semibold mb-2">Flows & News</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="lbl">FII Cash (₹ Cr)</label>
+        <input id="fii" type="number" step="1">
+        <label class="lbl">DII Cash (₹ Cr)</label>
+        <input id="dii" type="number" step="1">
+        <label class="lbl">Headline Mood</label>
+        <select id="newsMood"><option value="neutral">Neutral</option><option value="positive">Positive</option><option value="negative">Negative</option></select>
+        <label class="lbl">Notes</label>
+        <input id="notes" type="text" placeholder="e.g., Fed speech, CPI, geopolitical">
+      </div>
+    </section>
+
+    <!-- Weights -->
+    <section class="md:col-span-3 card">
+      <h2 class="font-semibold mb-2">Auto Weights (Adjustable)</h2>
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <div class="lbl">Global Markets (US/SGX)</div>
+          <input id="w_global" type="number" step="1" value="25"> %
+        </div>
+        <div>
+          <div class="lbl">Options / PCR / OI</div>
+          <input id="w_options" type="number" step="1" value="20"> %
+        </div>
+        <div>
+          <div class="lbl">Flows (FII/DII) + News</div>
+          <input id="w_flow" type="number" step="1" value="25"> %
+        </div>
+        <div>
+          <div class="lbl">VIX (Volatility)</div>
+          <input id="w_vix" type="number" step="1" value="15"> %
+        </div>
+        <div>
+          <div class="lbl">Macro (Crude/DXY/Yields)</div>
+          <input id="w_macro" type="number" step="1" value="15"> %
+        </div>
+        <div>
+          <div class="lbl">(Auto-normalize weight totals)</div>
+          <button id="normWeights" class="px-3 py-1 mt-2 bg-gray-100">Normalize</button>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500 mt-2">Weights are used to compute a weighted score between −1..+1</p>
+    </section>
+
+    <!-- Result breakdown -->
+    <section class="md:col-span-3 card">
+      <h2 class="font-semibold mb-2">Breakdown</h2>
+      <div class="grid md:grid-cols-5 gap-3 text-sm">
+        <div id="outGlobal" class="p-3 rounded">Global: —</div>
+        <div id="outOptions" class="p-3 rounded">Options: —</div>
+        <div id="outFlow" class="p-3 rounded">Flows: —</div>
+        <div id="outVix" class="p-3 rounded">VIX: —</div>
+        <div id="outMacro" class="p-3 rounded">Macro: —</div>
+      </div>
+    </section>
+
+    <section class="md:col-span-3 card">
+      <h2 class="font-semibold mb-2">Saved Snapshots</h2>
+      <div class="overflow-x-auto">
+        <table id="table" class="min-w-full text-sm">
+          <thead><tr class="text-left text-gray-600"><th>Date</th><th>Score</th><th>Label</th><th>Details</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const id = x=>document.getElementById(x);
+    function toNum(v){ const n=Number(v); return Number.isFinite(n)? n: null }
+
+    // CLASSIFIERS produce -1/0/+1
+    function classifyGlobal(){
+      const arr = [toNum(id('dowPct').value), toNum(id('nasPct').value), toNum(id('spxPct').value), toNum(id('nikPct').value), toNum(id('hsPct').value)];
+      const valid = arr.filter(v=>v!==null);
+      if (!valid.length) return {score:0, label:'Neutral'};
+      const avg = valid.reduce((a,b)=>a+b,0)/valid.length;
+      const s = avg>0?1:(avg<0?-1:0);
+      return {score:s, label: s===1?`Bullish (avg ${avg.toFixed(2)}%)`: s===-1?`Bearish (avg ${avg.toFixed(2)}%)`:'Neutral'};
+    }
+
+    function classifyOptions(){
+      const pcr = toNum(id('pcrVal').value);
+      const oiCall = toNum(id('oiCallPct').value); const oiPut = toNum(id('oiPutPct').value);
+      // PCR rule
+      let score=0; let notes=[];
+      if (pcr!==null){ if (pcr>1.2) { score+=1; notes.push('PCR>1.2 (Bullish)') } else if (pcr<0.8){ score-=1; notes.push('PCR<0.8 (Bearish)') } else notes.push('PCR neutral') }
+      if (oiCall!==null && oiPut!==null){ // look at call/put delta
+        const callUp = oiCall>0; const putUp = oiPut>0;
+        if (callUp && !putUp){ score-=1; notes.push('Calls ↑ (short covering?)') }
+        else if (!callUp && putUp){ score+=1; notes.push('Puts ↑ (bullish)') }
+      }
+      return {score: score>0?1: score<0?-1:0, label: notes.join(', ')||'Neutral'};
+    }
+
+    function classifyFlows(){
+      const fii = toNum(id('fii').value), dii = toNum(id('dii').value), mood = id('newsMood').value;
+      let s=0; if (fii!==null) s += fii>0?1:(fii<0?-1:0); if (dii!==null) s += dii>0?1:(dii<0?-1:0);
+      if (mood==='positive') s+=1; else if (mood==='negative') s-=1;
+      return {score: s>0?1: s<0?-1:0, label: s};
+    }
+
+    function classifyVix(){ const v = toNum(id('vixVal').value); if (v===null) return {score:0,label:'Neutral'}; if (v<13) return {score:1,label:'Low VIX (Bullish)'}; if (v<=18) return {score:0,label:'Moderate VIX'}; return {score:-1,label:'High VIX (Bearish)'} }
+    function classifyMacro(){ const crude=toNum(id('crudePct').value), dxy=toNum(id('dxyPct').value), bps=toNum(id('us10yBps').value); let s=0; if (crude!==null) s += crude<0?1:-1; if (dxy!==null) s += dxy<0?1:-1; if (bps!==null) s += bps<0?1:-1; return {score: s>0?1: s<0?-1:0, label: s} }
+
+    function normalizeWeights(){ const keys=['w_global','w_options','w_flow','w_vix','w_macro']; let sum=0; keys.forEach(k=>sum+=Number(id(k).value||0)); if (sum===0) return; keys.forEach(k=>{ id(k).value = Math.round((Number(id(k).value||0)/sum)*100) }); }
+
+    function compute(){
+      // normalize weights to fractions
+      let wg = Number(id('w_global').value||0)/100; let wo=Number(id('w_options').value||0)/100; let wf=Number(id('w_flow').value||0)/100; let wv=Number(id('w_vix').value||0)/100; let wm=Number(id('w_macro').value||0)/100;
+      const total = wg+wo+wf+wv+wm || 1; wg/=total; wo/=total; wf/=total; wv/=total; wm/=total;
+
+      const g = classifyGlobal(); const o = classifyOptions(); const f = classifyFlows(); const v = classifyVix(); const m = classifyMacro();
+      id('outGlobal').textContent = 'Global: ' + g.label; id('outOptions').textContent = 'Options: ' + o.label; id('outFlow').textContent = 'Flows: ' + f.label; id('outVix').textContent = 'VIX: ' + v.label; id('outMacro').textContent = 'Macro: ' + m.label;
+
+      // weighted sum between -1..1
+      const weighted = (g.score*wg + o.score*wo + f.score*wf + v.score*wv + m.score*wm);
+      // final normalized to -1..1 (already in range), but round
+      const final = Math.round(weighted*100)/100;
+      id('finalScore').textContent = final.toFixed(2);
+
+      // labels
+      let label='Neutral';
+      if (final>=0.6) label='Strong Bullish';
+      else if (final>0.2) label='Bullish';
+      else if (final>=-0.2) label='Neutral';
+      else if (final>-0.6) label='Bearish';
+      else label='Strong Bearish';
+      id('finalLabel').textContent = label;
+      id('finalLabel').className = 'px-3 py-1 rounded-full '+(label.includes('Bull')?'bg-green-100 text-green-700': label.includes('Bear')?'bg-red-100 text-red-700':'bg-gray-100');
+
+      persistDraft();
+      return {final, label};
+    }
+
+    // persistence and table
+    const DRAFT_KEY='gst_upgraded_draft_v1'; const ROWS_KEY='gst_upgraded_rows_v1';
+    function persistDraft(){ localStorage.setItem(DRAFT_KEY, JSON.stringify(collect())) }
+    function loadDraft(){ const r=localStorage.getItem(DRAFT_KEY); if (!r) return; try{ fill(JSON.parse(r)); }catch(e){} }
+    function collect(){ const fm = {}; document.querySelectorAll('input,select').forEach(i=> fm[i.id]=i.value); return fm }
+    function fill(d){ Object.keys(d).forEach(k=>{ if (document.getElementById(k)) document.getElementById(k).value = d[k] }) }
+
+    function readRows(){ try{ return JSON.parse(localStorage.getItem(ROWS_KEY)||'[]') }catch(e){return []} }
+    function writeRows(rows){ localStorage.setItem(ROWS_KEY, JSON.stringify(rows)) }
+    function renderTable(){ const rows = readRows(); const tb=id('tbody'); tb.innerHTML=''; rows.forEach((r,i)=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${r.date}</td><td>${r.score}</td><td>${r.label}</td><td>${r.details}</td><td><button data-i='${i}' class='del'>Delete</button></td>`; tb.appendChild(tr) }); document.querySelectorAll('.del').forEach(b=>b.onclick=e=>{ const i=+e.target.dataset.i; const arr=readRows(); arr.splice(i,1); writeRows(arr); renderTable() }) }
+
+    function saveSnapshot(){ const comp = compute(); const data = collect(); const rows = readRows(); rows.unshift({ date: data.theDate||new Date().toISOString().slice(0,10), score: comp.final.toFixed(2), label: comp.label, details: JSON.stringify({global:id('dowPct').value, pcr:id('pcrVal').value, vix:id('vixVal').value, fii:id('fii').value}) }); writeRows(rows); renderTable(); }
+
+    function exportCSV(){ const rows=readRows(); const header=['Date','Score','Label','Details']; let csv = header.join(',')+'
+'+ rows.map(r=> [r.date,r.score,`"${r.label}"`,`"${r.details.replaceAll('"','""')||''}"`].join(',')).join('
+'); const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='gst_upgraded.csv'; a.click(); URL.revokeObjectURL(url); }
+
+    // events
+    ['dowPct','nasPct','spxPct','sgxPts','nikPct','hsPct','crudePct','dxyPct','us10yBps','vixVal','pcrVal','oiCallPct','oiPutPct','oiNetPct','fii','dii','newsMood','notes','w_global','w_options','w_flow','w_vix','w_macro','indexFocus','theDate'].forEach(k=>{ const el=document.getElementById(k); if (el) el.addEventListener('input', compute) })
+    id('normWeights').addEventListener('click', ()=>{ normalizeWeights(); compute(); })
+    id('saveRowBtn').addEventListener('click', saveSnapshot); id('exportBtn').addEventListener('click', exportCSV); id('resetBtn').addEventListener('click', ()=>{ localStorage.removeItem(DRAFT_KEY); document.querySelectorAll('input').forEach(i=> i.value=''); document.querySelectorAll('select').forEach(s=> s.value='neutral'); compute(); })
+
+    // init
+    (function(){ id('theDate').value = new Date().toISOString().slice(0,10); loadDraft(); compute(); renderTable(); })();
+  </script>
+</body>
+</html>
